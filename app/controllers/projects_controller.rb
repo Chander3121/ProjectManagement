@@ -5,43 +5,11 @@ class ProjectsController < ApplicationController
   # GET /projects
   def index
     if current_user.admin?
-      @projects = Project.includes(tasks: :assignee, :manager).paginate(page: params[:page], per_page: 10)
-    elsif current_user.manager?
-      @projects = current_user.projects.includes(tasks: :assignee).paginate(page: params[:page], per_page: 10)
-    else
-      @projects = current_user.tasks.includes(:project).map(&:project).uniq
-      page = (params[:page] || 1).to_i
-      per_page = 10
-      total = @projects.count
-      paginated = @projects.slice((page - 1) * per_page, per_page) || []
-
-      return render json: {
-        projects: paginated.as_json(include: ['tasks.assignee', 'manager']),
-        pagination: {
-          current_page: page,
-          total_pages: (total.to_f / per_page).ceil,
-          total_entries: total
-        }
-      }
-    end
-
-    render json: {
-      projects: @projects.as_json(include: ['tasks.assignee', 'manager']),
-      pagination: {
-        current_page: @projects.current_page,
-        total_pages: @projects.total_pages,
-        total_entries: @projects.total_entries
-      }
-    }
-  end
-
-  def index
-    if current_user.admin?
-      @projects = Project.includes(tasks: :assignee, :manager)
+      @projects = Project.includes(:manager, tasks: :assignee)
                          .paginate(page: params[:page], per_page: 10)
     elsif current_user.manager?
       @projects = current_user.projects
-                              .includes(tasks: :assignee)
+                              .includes(:manager, tasks: :assignee)
                               .paginate(page: params[:page], per_page: 10)
     else
       projects = current_user.tasks.includes(:project).map(&:project).uniq
@@ -51,7 +19,7 @@ class ProjectsController < ApplicationController
       paginated = projects.slice((page - 1) * per_page, per_page) || []
 
       return render json: {
-        projects: paginated.as_json(include: ['tasks.assignee', 'manager']),
+        projects: paginated.as_json(include: { tasks: { include: :assignee }, manager: {} }),
         pagination: {
           current_page: page,
           total_pages: (total.to_f / per_page).ceil,
@@ -61,7 +29,7 @@ class ProjectsController < ApplicationController
     end
 
     render json: {
-      projects: @projects.as_json(include: ['tasks.assignee', 'manager']),
+      projects: @projects.as_json(include: { tasks: { include: :assignee }, manager: {} }),
       pagination: {
         current_page: @projects.current_page,
         total_pages: @projects.total_pages,
@@ -71,7 +39,7 @@ class ProjectsController < ApplicationController
   end
 
   def show
-    render json: @project, include: ['tasks.assignee', 'manager']
+    render json: @project.as_json(include: { tasks: { include: :assignee }, manager: {} })
   end
 
   def update
@@ -84,6 +52,7 @@ class ProjectsController < ApplicationController
 
   def destroy
     @project.destroy
+    head :no_content
   end
 
   # POST /projects
