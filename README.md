@@ -8,14 +8,17 @@ Things you may want to cover:
 * Ruby version
 
 * Rails version
-8.0.3
+  8.0.3
+
+* Clone url
+  git clone https://github.com/Chander3121/ProjectManagement.git
 
 * System dependencies
 
 * Configuration
 
 * Database creation
-run the rails db:migrate db:seed
+  run the rails db:migrate db:seed
 
 * Database initialization
 
